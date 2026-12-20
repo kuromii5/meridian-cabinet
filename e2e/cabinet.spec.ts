@@ -138,12 +138,50 @@ test.describe('Заявка № 853933: базовое состояние', () =
     await expect(page.getByTestId('copy-requisites')).toBeHidden();
     await expect(page.getByTestId('hint-total')).toBeHidden();
 
-    // В шапке разделов видна короткая сводка.
+    // В шапке разделов видна короткая сводка, без лишних надзаголовков-«кикеров».
     await expect(page.getByTestId('items-summary')).toHaveText(
-      '9 позиций подобрано · 1 позиция в подборе',
+      '9 из 10 подобрано 1 в подборе',
     );
+    await expect(page.getByTestId('invoice-summary')).toContainText('131 786,00 ₽');
     await expect(page.getByTestId('invoice-summary')).toContainText('Счёт № DEMO-853933');
     await expect(page.getByTestId('requisites-summary')).toHaveText('ООО Учебный покупатель');
+    expect(await lowerText(page.getByTestId('invoice-toggle'))).toContain('не оплачен');
+    for (const section of ['items', 'invoice', 'requisites', 'hints']) {
+      const header = (await lowerText(page.getByTestId(`${section}-toggle`))).toLowerCase();
+      expect(header).not.toMatch(
+        /состав заявки|документы и оплата|покупатель и плательщик|подсказки/,
+      );
+    }
+
+    // Ключевые цифры и статус оплаты набраны крупно и жирно — их видно сразу.
+    const prominence = await page.evaluate(() => {
+      const itemsSummary = document.querySelector('[data-testid="items-summary"]')!;
+      const counts = Array.from(itemsSummary.querySelectorAll('span span')).filter(
+        (el) => /^\d+$/.test((el.textContent ?? '').trim()),
+      );
+      const amount = document.querySelector('[data-testid="invoice-summary-amount"]')!;
+      const badge = document.querySelector('[data-testid="invoice-chip"]')!;
+      return {
+        counts: counts.map((el) => ({
+          size: parseFloat(getComputedStyle(el).fontSize),
+          weight: Number(getComputedStyle(el).fontWeight),
+        })),
+        amountSize: parseFloat(getComputedStyle(amount).fontSize),
+        badgeSize: parseFloat(getComputedStyle(badge).fontSize),
+        badgeWeight: Number(getComputedStyle(badge).fontWeight),
+        badgeBg: getComputedStyle(badge).backgroundColor,
+      };
+    });
+    expect(prominence.counts).toHaveLength(2);
+    for (const count of prominence.counts) {
+      expect(count.size).toBeGreaterThanOrEqual(22);
+      expect(count.weight).toBeGreaterThanOrEqual(700);
+    }
+    expect(prominence.amountSize).toBeGreaterThanOrEqual(22);
+    expect(prominence.badgeSize).toBeGreaterThanOrEqual(14);
+    expect(prominence.badgeWeight).toBeGreaterThanOrEqual(700);
+    // Жёлтый бейдж «Не оплачен» контрастирует с белой карточкой.
+    expect(prominence.badgeBg).toBe('rgb(247, 198, 79)');
 
     await expectNoTrainingPhrases(page);
     const footer = await normalizedText(page.locator('footer'));
@@ -339,7 +377,9 @@ test.describe('Состояния заявки', () => {
     await expect(page.getByTestId('demo-trigger')).toHaveAttribute('aria-expanded', 'false');
   });
 
-  test('все 7 состояний переключаются и согласованно меняют экран', async ({ page }) => {
+  test('ранние состояния: получена, подбор, уточнение и предложение готово', async ({
+    page,
+  }) => {
     await page.goto('/');
 
     // Заявка получена
@@ -380,7 +420,12 @@ test.describe('Состояния заявки', () => {
     await expect(page.getByTestId('invoice-download')).toHaveCount(0);
     await expect(page.getByTestId('hero-download')).toHaveCount(0);
     await expandSection(page, 'steps');
-    expect(await normalizedText(page.getByTestId('from-you'))).toContain('Ответить менеджеру');
+    expect(await normalizedText(page.getByTestId('now-hint'))).toContain(
+      'ждём ваше решение',
+    );
+    expect(await normalizedText(page.getByTestId('action-panel'))).toContain(
+      'Ответьте менеджеру',
+    );
     await expect(page.getByTestId('step-matching')).toHaveAttribute('data-state', 'current');
     await expect(page.locator('.progress-node[data-pulse="true"]')).toHaveCount(1);
 
@@ -393,6 +438,10 @@ test.describe('Состояния заявки', () => {
     await expect(page).not.toHaveURL(/state=/);
     await expect(page.locator('article[data-status="matched"]')).toHaveCount(9);
     await expect(page.locator('article[data-status="pending"]')).toHaveCount(1);
+  });
+
+  test('поздние состояния: сборка, выполнена и отмена', async ({ page }) => {
+    await page.goto('/');
 
     // Сборка и отгрузка
     await openScenario(page, 'fulfilment');
@@ -402,6 +451,7 @@ test.describe('Состояния заявки', () => {
     expect(await lowerText(page.getByTestId('payment-chip'))).not.toContain('не оплачен');
     await expect(page.getByTestId('action-required-chip')).toHaveText('От вас ничего не требуется');
     await expect(page.getByTestId('hero-download')).toBeVisible();
+    await expandSection(page, 'invoice');
     await expect(page.getByTestId('invoice-download')).toBeVisible();
     expect(await lowerText(page.getByTestId('invoice-chip'))).toBe('оплачен');
     await expect(page.getByTestId('steps-summary')).toHaveText(
@@ -417,9 +467,32 @@ test.describe('Состояния заявки', () => {
     await expect(page.getByTestId('steps-summary')).toHaveText(
       'Все 5 этапов пройдены · Заявка выполнена',
     );
+    await expandSection(page, 'items');
     await expandSection(page, 'steps');
     await expect(page.locator('#steps-panel [data-testid^="step-"]')).toHaveCount(5);
     await expect(page.getByTestId('step-completed')).toHaveAttribute('data-state', 'current');
+
+    // Подсказка справа — одно короткое описание происходящего, без сводки по элементам.
+    const stepsPanel = await normalizedText(page.getByTestId('steps-panel'));
+    expect(stepsPanel).not.toMatch(/пройдено|впереди|выполнено|что дальше|от вас/i);
+    expect(await normalizedText(page.getByTestId('now-hint'))).toContain('Заявка выполнена');
+    await expect(page.getByTestId('from-you')).toHaveCount(0);
+    await expect(page.locator('#steps-panel')).not.toContainText('Сейчас');
+
+    // Цвета шагов: пройденные — зелёные, текущий — жёлтый, будущие — серые.
+    const stepColors = await page.evaluate(() => {
+      const dot = (key: string) =>
+        getComputedStyle(
+          document.querySelector(`[data-testid="step-${key}"] .step-dot`)!,
+        ).backgroundColor;
+      return {
+        done: dot('received'),
+        current: dot('completed'),
+      };
+    });
+    expect(stepColors.done).toBe('rgb(126, 226, 160)');
+    expect(stepColors.current).toBe('rgb(126, 226, 160)');
+
     await expect(page.locator('article[data-status="matched"]')).toHaveCount(9);
     await expect(page.locator('article[data-status="pending"]')).toHaveCount(0);
     await expect(page.locator('article[data-status="removed"]')).toHaveCount(1);
@@ -452,6 +525,7 @@ test.describe('Состояния заявки', () => {
     await expect(page.getByTestId('step-fulfilment')).toHaveCount(0);
     // Фильтр сброшен, позиции остаются для истории, PDF доступен в разделе оплаты.
     await expect(page.locator(ITEM_ARTICLES)).toHaveCount(10);
+    await expandSection(page, 'invoice');
     await expect(page.getByTestId('invoice-download')).toBeVisible();
     await expectNoTrainingPhrases(page);
   });
@@ -497,6 +571,52 @@ test.describe('Состояния заявки', () => {
     expect(cancelledAction).not.toContain('От вас ничего не требуется');
   });
 
+  test('этапы: пройденные зелёные, текущий жёлтый, будущие серые, без слов-подписей', async ({
+    page,
+  }) => {
+    await page.goto('/?state=offer_ready');
+    await expandSection(page, 'steps');
+
+    const colors = await page.evaluate(() => {
+      const dot = (key: string) =>
+        getComputedStyle(
+          document.querySelector(`[data-testid="step-${key}"] .step-dot`)!,
+        ).backgroundColor;
+      const node = (key: string) =>
+        getComputedStyle(
+          document.querySelector(`.progress-node[data-state="${key}"]`)!,
+        ).backgroundColor;
+      return {
+        dots: { done: dot('received'), current: dot('offer'), upcoming: dot('fulfilment') },
+        nodes: {
+          done: node('done'),
+          current: node('current'),
+          upcoming: node('upcoming'),
+        },
+      };
+    });
+    expect(colors.dots).toEqual({
+      done: 'rgb(126, 226, 160)',
+      current: 'rgb(255, 209, 102)',
+      upcoming: 'rgba(255, 255, 255, 0.09)',
+    });
+    expect(colors.nodes).toEqual({
+      done: 'rgb(126, 226, 160)',
+      current: 'rgb(255, 209, 102)',
+      upcoming: 'rgba(255, 255, 255, 0.09)',
+    });
+
+    const stepsPanel = await normalizedText(page.getByTestId('steps-panel'));
+    expect(stepsPanel).not.toMatch(/пройдено|сейчас|впереди|выполнено/i);
+    // Справа — только короткое описание текущего процесса.
+    expect(await normalizedText(page.getByTestId('now-hint'))).toBe(
+      'Подбираем позицию № 10 — остальные 9 уже в предложении.',
+    );
+    await expect(page.getByTestId('from-you')).toHaveCount(0);
+    expect(stepsPanel).not.toContain('Что дальше');
+    await expect(page.locator('#steps-panel')).not.toContainText('Сейчас');
+  });
+
   test('состояние сохраняется в ссылке и восстанавливается после перезагрузки', async ({ page }) => {
     await page.goto('/?state=clarification');
     await expect(page.getByTestId('status-title')).toContainText('Нужно уточнение');
@@ -515,6 +635,136 @@ test.describe('Состояния заявки', () => {
     await expect(page.getByTestId('status-title')).toContainText('Предложение готово');
     await expectText(page, 'total-amount', '131 786,00 ₽');
     await expect(page).not.toHaveURL(/state=/);
+  });
+});
+
+test.describe('Шрифтовые варианты', () => {
+  const FONT_IDS = [
+    'onest',
+    'inter',
+    'geist',
+    'manrope',
+    'golos',
+    'montserrat',
+    'plex',
+    'rubik',
+    'playfair',
+    'jost',
+  ];
+
+  test('параметр ?font= применяет гарнитуру, сохраняется в адресе и не ломает state/motion', async ({
+    page,
+  }) => {
+    const external: string[] = [];
+    page.on('request', (request) => {
+      const url = request.url();
+      if (/^https?:/i.test(url) && !url.startsWith('http://127.0.0.1:4173')) {
+        external.push(url);
+      }
+    });
+
+    await page.goto('/?state=clarification&font=playfair&motion=1');
+    await expect(page.getByTestId('status-title')).toContainText('Нужно уточнение');
+    await expect(page.locator('html')).toHaveAttribute('data-font', 'playfair');
+    await page.evaluate(() => document.fonts.ready);
+
+    const info = await page.evaluate(() => ({
+      h1: getComputedStyle(document.querySelector('[data-testid="status-title"]')!).fontFamily,
+      body: getComputedStyle(document.body).fontFamily,
+      motion: document.documentElement.dataset.motion,
+      loaded: Array.from(document.fonts)
+        .filter((font) => font.status === 'loaded')
+        .map((font) => font.family),
+    }));
+    expect(info.h1).toContain('Playfair Display');
+    expect(info.body).toContain('Inter');
+    expect(info.motion).toBe('force');
+    expect(info.loaded).toEqual(expect.arrayContaining(['Playfair Display', 'Inter']));
+
+    await expect(page).toHaveURL(/state=clarification/);
+    await expect(page).toHaveURL(/font=playfair/);
+    await expect(page).toHaveURL(/motion=1/);
+    // Все шрифты и ассеты отдаются только с того же сайта.
+    expect(external).toEqual([]);
+  });
+
+  test('панель «Шрифт»: 10 вариантов, живое переключение и закрытие по Escape', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-font', 'onest');
+    await expect(page.getByTestId('font-trigger')).toContainText('Шрифт');
+
+    await page.getByTestId('font-trigger').click();
+    await expect(page.getByTestId('font-drawer')).toBeVisible();
+    await expect(page.getByTestId('font-trigger')).toHaveAttribute('aria-expanded', 'true');
+    await expect(
+      page.locator('[role="group"][aria-label="Варианты шрифтов"] > button'),
+    ).toHaveCount(10);
+    await expect(page.getByTestId('font-onest')).toHaveAttribute('aria-pressed', 'true');
+
+    // Переключение сразу меняет гарнитуру под панелью и параметр в адресе.
+    await page.getByTestId('font-golos').click();
+    await expect(page.locator('html')).toHaveAttribute('data-font', 'golos');
+    await expect(page.getByTestId('font-golos')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('font-onest')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page).toHaveURL(/font=golos/);
+    await expect(page.getByTestId('font-param')).toHaveText('?font=golos');
+    const golosFamily = await page.evaluate(
+      () => getComputedStyle(document.querySelector('[data-testid="status-title"]')!).fontFamily,
+    );
+    expect(golosFamily).toContain('Golos Text');
+
+    await page.getByTestId('font-montserrat').click();
+    await expect(page).toHaveURL(/font=montserrat/);
+    await expect(page.getByTestId('font-param')).toHaveText('?font=montserrat');
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('font-drawer')).toHaveCount(0);
+    await expect(page.getByTestId('font-trigger')).toHaveAttribute('aria-expanded', 'false');
+
+    // Выбор сохраняется после перезагрузки.
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-font', 'montserrat');
+    await page.evaluate(() => document.fonts.ready);
+    const montserratFamily = await page.evaluate(
+      () => getComputedStyle(document.querySelector('[data-testid="status-title"]')!).fontFamily,
+    );
+    expect(montserratFamily).toContain('Montserrat');
+  });
+
+  test('шрифт по умолчанию и неизвестный шрифт убираются из адреса', async ({ page }) => {
+    await page.goto('/?font=onest&state=fulfilment');
+    await expect(page.locator('html')).toHaveAttribute('data-font', 'onest');
+    await expect(page.getByTestId('status-title')).toContainText('Сборка и отгрузка');
+    await expect(page).toHaveURL(/state=fulfilment/);
+    await expect(page).not.toHaveURL(/font=/);
+
+    await page.goto('/?font=times-new-roman');
+    await expect(page.locator('html')).toHaveAttribute('data-font', 'onest');
+    await expect(page.getByTestId('status-title')).toContainText('Предложение готово');
+    await expect(page).not.toHaveURL(/font=/);
+
+    // Возврат к исходному шрифту через панель тоже очищает параметр.
+    await page.goto('/?font=inter');
+    await expect(page.locator('html')).toHaveAttribute('data-font', 'inter');
+    await page.getByTestId('font-trigger').click();
+    await page.getByTestId('font-onest').click();
+    await expect(page.locator('html')).toHaveAttribute('data-font', 'onest');
+    await expect(page.getByTestId('font-param')).toHaveText('?font=onest');
+    await expect(page).not.toHaveURL(/font=/);
+  });
+
+  test('все 10 шрифтов загружаются и не создают горизонтальной прокрутки', async ({ page }) => {
+    for (const id of FONT_IDS) {
+      await page.goto(`/?font=${id}`);
+      await expect(page.locator('html')).toHaveAttribute('data-font', id);
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.getByTestId('status-title')).toBeVisible();
+      expect(await horizontalOverflow(page), `шрифт ${id}`).toBeLessThanOrEqual(0);
+      const loaded = await page.evaluate(() => document.fonts.status);
+      expect(loaded, `шрифт ${id}`).toBe('loaded');
+    }
   });
 });
 
@@ -567,6 +817,7 @@ test.describe('Сервисные действия и адаптивность',
     await expect(page.getByTestId('status-title')).toBeVisible();
     await expect(page.getByTestId('total-amount')).toBeVisible();
     await expect(page.getByTestId('demo-trigger')).toBeVisible();
+    await expect(page.getByTestId('font-trigger')).toBeVisible();
     await expect(page.getByTestId('header-download')).toBeVisible();
   });
 
@@ -610,8 +861,9 @@ test.describe('Анимации и уменьшенное движение', () 
       return { duration: style.animationDuration, color: style.backgroundColor };
     });
     expect(parseFloat(reduced.duration)).toBeLessThan(0.001);
-    // Нижний слой полосы — сплошной цвет тона, поэтому пунктир под ней не просвечивает.
-    expect(reduced.color).toBe('rgb(139, 233, 216)');
+    // Нижний слой полосы — сплошной зелёный цвет пройденного пути,
+    // поэтому пунктир под ней не просвечивает.
+    expect(reduced.color).toBe('rgb(126, 226, 160)');
 
     // ?motion=1 принудительно включает анимации, не меняя состояние заявки.
     await page.goto('/?state=fulfilment&motion=1');

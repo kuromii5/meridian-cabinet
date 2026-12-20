@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { ArrowRight, ListChecks } from 'lucide-react';
-import { formatMoney, plural } from '../domain/format';
+import { formatMoney } from '../domain/format';
 import type { RequestView } from '../domain/types';
 import { AccordionSection } from './AccordionSection';
 import { ItemCard } from './ItemCard';
@@ -23,27 +23,32 @@ const FILTER_DEFS: Array<{ id: ItemFilter; label: string }> = [
   { id: 'removed', label: 'Сняты с заказа' },
 ];
 
-function buildSummaryParts(view: RequestView): string[] {
-  const { matchedCount, pendingCount, removedCount } = view.totals;
-  const parts: string[] = [];
-
-  if (matchedCount > 0) {
-    parts.push(
-      `${matchedCount} ${plural(matchedCount, ['позиция подобрана', 'позиции подобраны', 'позиций подобрано'])}`,
-    );
-  }
-  if (pendingCount > 0) {
-    parts.push(
-      `${pendingCount} ${plural(pendingCount, ['позиция в подборе', 'позиции в подборе', 'позиций в подборе'])}`,
-    );
-  }
-  if (removedCount > 0) {
-    parts.push(
-      `${removedCount} ${plural(removedCount, ['позиция снята', 'позиции сняты', 'позиций снято'])} с заказа`,
-    );
-  }
-
-  return parts;
+/** Крупная цифра + подпись: сколько позиций подобрано, в подборе или снято. */
+function CountStat({
+  value,
+  label,
+  tone,
+}: {
+  value: number;
+  label: string;
+  tone: 'success' | 'amber' | 'muted';
+}) {
+  const color =
+    tone === 'success'
+      ? 'text-success'
+      : tone === 'amber'
+        ? 'text-amber'
+        : 'text-muted';
+  return (
+    <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+      <span
+        className={`tabular text-[1.55rem] leading-none font-bold tracking-[-0.02em] ${color}`}
+      >
+        {value}
+      </span>{' '}
+      <span className="text-[0.95rem] leading-none text-ink-soft">{label}</span>
+    </span>
+  );
 }
 
 /** Сворачиваемый раздел с позициями: в свёрнутом виде — только короткая сводка. */
@@ -67,7 +72,6 @@ export function ItemsSection({
   const options = FILTER_DEFS.filter((def) => countFor(def.id) > 0);
   const visibleItems =
     filter === 'all' ? items : items.filter((item) => item.status === filter);
-  const summaryParts = buildSummaryParts(view);
 
   return (
     <AccordionSection
@@ -75,17 +79,32 @@ export function ItemsSection({
       testId="items"
       icon={<ListChecks className="h-5 w-5" strokeWidth={2} />}
       iconClass="bg-[#e2efe8] text-forest"
-      kicker="Состав заявки"
       title="Позиции заявки"
-      summary={summaryParts.map((part, index) => (
-        <span key={part}>
-          {index > 0 && ' '}
-          <span className="whitespace-nowrap">
-            {part}
-            {index < summaryParts.length - 1 ? ' ·' : ''}
-          </span>
-        </span>
-      ))}
+      summary={
+        <>
+          <CountStat
+            value={totals.matchedCount}
+            label={`из ${totals.totalCount} подобрано`}
+            tone="success"
+          />
+          {totals.pendingCount > 0 && (
+            <>
+              {' '}
+              <CountStat value={totals.pendingCount} label="в подборе" tone="amber" />
+            </>
+          )}
+          {totals.removedCount > 0 && (
+            <>
+              {' '}
+              <CountStat
+                value={totals.removedCount}
+                label="снято с заказа"
+                tone="muted"
+              />
+            </>
+          )}
+        </>
+      }
       open={open}
       onToggle={onToggle}
     >
@@ -114,8 +133,8 @@ export function ItemsSection({
                   >
                     {option.label}
                     <span
-                      className={`tabular inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 text-[0.85rem] font-semibold ${
-                        active ? 'bg-white/15 text-white' : 'bg-white/70 text-ink-soft'
+                      className={`tabular inline-flex min-w-7 items-center justify-center rounded-full px-2 py-0.5 text-[0.95rem] font-bold ${
+                        active ? 'bg-white/15 text-white' : 'bg-white/80 text-ink'
                       }`}
                     >
                       {countFor(option.id)}

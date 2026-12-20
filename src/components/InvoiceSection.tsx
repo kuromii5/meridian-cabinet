@@ -1,4 +1,7 @@
 import {
+  Ban,
+  CheckCircle2,
+  Clock,
   Download,
   ExternalLink,
   FileText,
@@ -16,12 +19,37 @@ interface InvoiceSectionProps {
   onToggle: () => void;
 }
 
-const CHIP_BY_STATE: Record<InvoiceView['state'], string> = {
-  not_issued: 'chip-neutral',
-  issued: 'chip-amber',
-  paid: 'chip-success',
-  void: 'chip-neutral',
+const ICON_CLASS_BY_STATE: Record<InvoiceView['state'], string> = {
+  not_issued: 'bg-ink/[0.06] text-muted',
+  issued: 'bg-[#fdecc0] text-amber-deep',
+  paid: 'bg-success-soft text-success',
+  void: 'bg-rose-soft text-rose-deep',
 };
+
+const STATUS_COLOR_BY_STATE: Record<InvoiceView['state'], string> = {
+  not_issued: 'text-white',
+  issued: 'text-[#ffd58a]',
+  paid: 'text-lime',
+  void: 'text-rose',
+};
+
+/** Крупный и контрастный бейдж оплаты: «Не оплачен» / «Оплачен» видно сразу. */
+function PaymentBadge({ state, label }: { state: InvoiceView['state']; label: string }) {
+  const Icon =
+    state === 'paid'
+      ? CheckCircle2
+      : state === 'issued'
+        ? Clock
+        : state === 'void'
+          ? Ban
+          : FileText;
+  return (
+    <span className="pay-badge" data-state={state} data-testid="invoice-chip">
+      <Icon className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
 
 /** Сворачиваемый раздел «Счёт и оплата»: сумма, PDF и статус оплаты. */
 export function InvoiceSection({
@@ -39,34 +67,28 @@ export function InvoiceSection({
       id="invoice"
       testId="invoice"
       icon={<Wallet className="h-5 w-5" strokeWidth={2} />}
-      iconClass="bg-orange-soft text-orange-deep"
-      kicker="Документы и оплата"
+      iconClass={ICON_CLASS_BY_STATE[invoice.state]}
       title="Счёт и оплата"
       summary={
         issued ? (
           <>
-            <span className="whitespace-nowrap">
-              Счёт № {invoiceNumber}
-              {invoice.amountKopecks !== null ? ' ·' : ''}
-            </span>
             {invoice.amountKopecks !== null && (
-              <>
-                {' '}
-                <span className="whitespace-nowrap">
-                  {formatMoney(invoice.amountKopecks)}
-                </span>
-              </>
+              <span
+                className="tabular text-[1.55rem] leading-none font-bold tracking-[-0.02em] text-ink"
+                data-testid="invoice-summary-amount"
+              >
+                {formatMoney(invoice.amountKopecks)}
+              </span>
             )}
+            <span className="text-[0.95rem] leading-none text-muted">
+              Счёт № {invoiceNumber}
+            </span>
           </>
         ) : (
           'Счёт ещё не выставлен'
         )
       }
-      meta={
-        <span className={`chip ${CHIP_BY_STATE[invoice.state]}`} data-testid="invoice-chip">
-          {invoice.chip}
-        </span>
-      }
+      meta={<PaymentBadge state={invoice.state} label={invoice.chip} />}
       open={open}
       onToggle={onToggle}
     >
@@ -99,7 +121,7 @@ export function InvoiceSection({
             <p className="kicker">Сумма в счёте</p>
             {invoice.amountKopecks !== null ? (
               <p
-                className="tabular mt-2 text-[clamp(1.7rem,4.5vw,2.15rem)] leading-none font-semibold tracking-[-0.03em] text-ink"
+                className="tabular mt-2 text-[clamp(1.9rem,4.8vw,2.4rem)] leading-none font-bold tracking-[-0.03em] text-ink"
                 data-testid="invoice-amount"
               >
                 {formatMoney(invoice.amountKopecks)}
@@ -155,7 +177,13 @@ export function InvoiceSection({
             <p className="text-[0.8125rem] font-semibold tracking-[0.13em] text-white/65 uppercase">
               Статус оплаты
             </p>
-            <h3 className="mt-2.5 text-[1.15rem] leading-snug font-semibold text-white">
+            <p
+              className={`mt-2.5 text-[clamp(1.7rem,3.6vw,2.05rem)] leading-none font-bold tracking-[-0.02em] ${STATUS_COLOR_BY_STATE[invoice.state]}`}
+              data-testid="invoice-status-big"
+            >
+              {invoice.chip}
+            </p>
+            <h3 className="mt-3 text-[1.075rem] leading-snug font-semibold text-white">
               {invoice.headline}
             </h3>
             <p className="mt-2 max-w-[52ch] text-[0.975rem] leading-relaxed text-white/80">

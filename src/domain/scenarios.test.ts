@@ -132,13 +132,26 @@ describe('сценарии состояний заявки', () => {
       const view = getRequestView(scenario.id);
       const copy = JSON.stringify({
         hero: view.hero,
-        guidance: view.guidance,
+        hint: view.hint,
         totals: view.totals,
         invoice: view.invoice,
         steps: view.steps,
         meta: scenario,
       });
       expect(copy).not.toMatch(trainingWords);
+    }
+  });
+
+  it('подсказка — короткая фраза о текущем процессе, без слов-подписей этапов', () => {
+    for (const scenario of SCENARIOS) {
+      const view = getRequestView(scenario.id);
+      expect(view.hint.length).toBeGreaterThan(15);
+      expect(view.hint.length).toBeLessThan(90);
+      expect(view.hint).not.toMatch(/пройдено|впереди|выполнено|сейчас/i);
+      for (const step of view.steps) {
+        expect(step).not.toHaveProperty('caption');
+        expect(step.hint).not.toMatch(/пройдено|впереди|выполнено/i);
+      }
     }
   });
 
@@ -170,7 +183,7 @@ describe('сценарии состояний заявки', () => {
     expect(view.processing).toBe('clarification');
     expect(view.hero.actionRequired).toBe(true);
     expect(view.hero.statusLabel).toBe('Нужно уточнение');
-    expect(view.guidance.fromYou).toMatch(/Ответить менеджеру/);
+    expect(view.hint).toMatch(/ждём ваше решение/);
     expect(view.invoice.state).toBe('not_issued');
     expect(view.invoice.canDownload).toBe(false);
     expect(view.steps[1]).toMatchObject({ state: 'current', marker: 'pause', tone: 'attention' });

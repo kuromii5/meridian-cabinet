@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DemoDrawer } from './components/DemoDrawer';
+import { FontDrawer } from './components/FontDrawer';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HintsSection } from './components/HintsSection';
@@ -8,6 +9,11 @@ import { ItemsSection, type ItemFilter } from './components/ItemsSection';
 import { PageBackdrop } from './components/PageBackdrop';
 import { RequisitesCard } from './components/RequisitesCard';
 import { StatusCard } from './components/StatusCard';
+import {
+  DEFAULT_FONT,
+  parseFontParam,
+  type FontId,
+} from './domain/fonts';
 import { invoiceHref } from './domain/links';
 import { order } from './domain/order';
 import { getRequestView, parseScenarioParam } from './domain/scenarios';
@@ -16,6 +22,10 @@ import type { ScenarioId } from './domain/types';
 
 function readInitialScenario(): ScenarioId {
   return parseScenarioParam(new URLSearchParams(window.location.search).get('state'));
+}
+
+function readInitialFont(): FontId {
+  return parseFontParam(new URLSearchParams(window.location.search).get('font'));
 }
 
 function prefersReducedMotion(): boolean {
@@ -37,8 +47,10 @@ function scrollToSection(id: string): void {
 
 export default function App() {
   const [scenarioId, setScenarioId] = useState<ScenarioId>(readInitialScenario);
+  const [fontId, setFontId] = useState<FontId>(readInitialFont);
   const [filter, setFilter] = useState<ItemFilter>('all');
   const [demoOpen, setDemoOpen] = useState(false);
+  const [fontOpen, setFontOpen] = useState(false);
   const [itemsOpen, setItemsOpen] = useState(false);
   const [invoiceOpen, setInvoiceOpen] = useState(false);
   const [requisitesOpen, setRequisitesOpen] = useState(false);
@@ -62,7 +74,32 @@ export default function App() {
     );
   }, [scenarioId]);
 
+  // Выбранный шрифт применяется к документу и сохраняется в адресе страницы.
+  useEffect(() => {
+    document.documentElement.dataset.font = fontId;
+    const url = new URL(window.location.href);
+    if (fontId === DEFAULT_FONT) {
+      url.searchParams.delete('font');
+    } else {
+      url.searchParams.set('font', fontId);
+    }
+    window.history.replaceState(
+      null,
+      '',
+      `${url.pathname}${url.search}${url.hash}`,
+    );
+  }, [fontId]);
+
   const closeDemo = useCallback(() => setDemoOpen(false), []);
+  const closeFont = useCallback(() => setFontOpen(false), []);
+  const openDemo = useCallback(() => {
+    setFontOpen(false);
+    setDemoOpen(true);
+  }, []);
+  const openFont = useCallback(() => {
+    setDemoOpen(false);
+    setFontOpen(true);
+  }, []);
 
   const handleSelectScenario = useCallback(
     (next: ScenarioId) => {
@@ -115,8 +152,10 @@ export default function App() {
       <Header
         invoiceUrl={invoiceUrl}
         canDownloadInvoice={view.invoice.canDownload}
-        onOpenDemo={() => setDemoOpen(true)}
+        onOpenDemo={openDemo}
         demoOpen={demoOpen}
+        onOpenFont={openFont}
+        fontOpen={fontOpen}
       />
 
       <main
@@ -167,6 +206,13 @@ export default function App() {
         current={scenarioId}
         onSelect={handleSelectScenario}
         onClose={closeDemo}
+      />
+
+      <FontDrawer
+        open={fontOpen}
+        current={fontId}
+        onSelect={setFontId}
+        onClose={closeFont}
       />
     </div>
   );

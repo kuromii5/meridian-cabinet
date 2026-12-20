@@ -126,25 +126,15 @@ function nodeInner(step: StepView, index: number) {
   return index + 1;
 }
 
-function stepCaptionClass(step: StepView): string {
-  if (step.state === 'done') return 'text-[var(--tone-accent)]';
-  if (step.state === 'stopped') return 'text-rose';
-  if (step.state === 'current') {
-    if (step.tone === 'attention') return 'text-[#ffd58a]';
-    return 'text-[var(--tone-accent)]';
-  }
-  return 'text-white/65';
-}
-
 function stepLabelClass(step: StepView): string {
-  if (step.state === 'upcoming') return 'text-white/70';
+  if (step.state === 'upcoming') return 'text-white/65';
   return 'text-white';
 }
 
 /** Компактная шкала этапов: анимированная линия, пульс текущего шага и раскрытие подробностей. */
 function ProgressSteps({ view }: { view: RequestView }) {
   const [open, setOpen] = useState(false);
-  const { steps, guidance, hero, tone } = view;
+  const { steps, hint, tone } = view;
   const panelId = 'steps-panel';
 
   const currentIndex = steps.findIndex((step) => step.state === 'current');
@@ -167,17 +157,6 @@ function ProgressSteps({ view }: { view: RequestView }) {
   } else {
     summary = `Этап ${currentIndex + 1} из ${steps.length} · ${steps[currentIndex]?.label ?? ''}`;
   }
-
-  const guidanceCards = [
-    { id: 'now', icon: CircleDot, label: 'Сейчас', text: guidance.now },
-    { id: 'next', icon: ArrowRight, label: 'Что дальше', text: guidance.next },
-    {
-      id: 'from-you',
-      icon: hero.actionRequired ? CircleHelp : Check,
-      label: 'От вас',
-      text: guidance.fromYou,
-    },
-  ];
 
   return (
     <div>
@@ -236,7 +215,7 @@ function ProgressSteps({ view }: { view: RequestView }) {
       </div>
 
       <Collapsible open={open} id={panelId} testId="steps-panel">
-        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+        <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
           <ol className="space-y-0.5" aria-label="Этапы обработки заявки">
             {steps.map((step, index) => (
               <li
@@ -248,24 +227,22 @@ function ProgressSteps({ view }: { view: RequestView }) {
                 <span
                   className="step-dot mt-0.5"
                   data-state={step.state}
+                  data-tone={step.state === 'current' ? step.tone : undefined}
                   aria-hidden="true"
                 >
                   {nodeInner(step, index)}
                 </span>
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                    <p
-                      className={`text-[0.975rem] leading-snug font-semibold ${stepLabelClass(step)}`}
-                    >
-                      {step.label}
-                    </p>
-                    <span
-                      className={`text-[0.8125rem] font-semibold tracking-[0.06em] uppercase ${stepCaptionClass(step)}`}
-                    >
-                      {step.caption}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[0.9375rem] leading-relaxed text-white/75">
+                  <p
+                    className={`text-[0.975rem] leading-snug font-semibold ${stepLabelClass(step)}`}
+                  >
+                    {step.label}
+                  </p>
+                  <p
+                    className={`mt-1 text-[0.9375rem] leading-relaxed ${
+                      step.state === 'upcoming' ? 'text-white/60' : 'text-white/75'
+                    }`}
+                  >
                     {step.hint}
                   </p>
                 </div>
@@ -273,39 +250,23 @@ function ProgressSteps({ view }: { view: RequestView }) {
             ))}
           </ol>
 
-          <div className="grid content-start gap-2.5">
-            {guidanceCards.map((card) => {
-              const CardIcon = card.icon;
-              const highlight = card.id === 'from-you' && hero.actionRequired;
-              return (
-                <div
-                  key={card.id}
-                  className={`rounded-2xl p-4 ${
-                    highlight
-                      ? 'bg-orange-bright/[0.16] shadow-[inset_0_0_0_1px_rgba(255,138,99,0.35)]'
-                      : 'bg-white/[0.06]'
-                  }`}
-                  data-testid={card.id === 'from-you' ? 'from-you' : undefined}
-                >
-                  <p className="flex items-center gap-2 text-[0.8125rem] font-semibold tracking-[0.13em] text-white/65 uppercase">
-                    <CardIcon
-                      className={`h-4 w-4 ${
-                        highlight
-                          ? 'text-orange-light'
-                          : tone === 'cancelled'
-                            ? 'text-rose'
-                            : 'text-[var(--tone-accent)]'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    {card.label}
-                  </p>
-                  <p className="mt-2 text-[0.95rem] leading-relaxed text-white/85">
-                    {card.text}
-                  </p>
-                </div>
-              );
-            })}
+          {/* Короткая подсказка: только то, что происходит сейчас. */}
+          <div className="rounded-2xl bg-white/[0.06] p-4 sm:p-5">
+            <p className="flex items-center gap-2 text-[0.8125rem] font-semibold tracking-[0.13em] text-white/65 uppercase">
+              <CircleDot
+                className={`h-4 w-4 ${
+                  tone === 'cancelled' ? 'text-rose' : 'text-[var(--tone-accent)]'
+                }`}
+                aria-hidden="true"
+              />
+              Что происходит
+            </p>
+            <p
+              className="mt-2 text-[1rem] leading-relaxed text-white/90"
+              data-testid="now-hint"
+            >
+              {hint}
+            </p>
           </div>
         </div>
       </Collapsible>
@@ -385,7 +346,7 @@ export function StatusCard({
 
             <h1
               id="request-status-title"
-              className="mt-3 max-w-[16ch] font-display text-[clamp(1.9rem,3.6vw,2.85rem)] leading-[1.1] font-semibold tracking-[-0.01em] text-balance text-white"
+              className="mt-3 max-w-[16ch] font-display text-[clamp(1.9rem,3.6vw,2.85rem)] leading-[1.1] font-semibold tracking-[var(--display-tracking)] text-balance text-white"
               data-testid="status-title"
             >
               <span className="sr-only">Заявка № {requestNumber}. </span>

@@ -25,7 +25,7 @@ export function Logo({ compact = false }: LogoProps) {
   return (
     <a
       href="#top"
-      className="group inline-flex shrink-0 items-center gap-2.5 rounded-full py-1 pr-2 transition-opacity hover:opacity-90 sm:gap-3"
+      className="group inline-flex shrink-0 items-center gap-2 rounded-full py-1 pr-1 transition-opacity hover:opacity-90 sm:gap-3 sm:pr-2"
       aria-label="Меридиан — кабинет покупателя, к началу страницы"
     >
       <LogoMark className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />

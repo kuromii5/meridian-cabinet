@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./fonts.css";
 
 /* ---------- Шрифты (локальные, без внешних запросов) ---------- */
 
@@ -114,6 +115,66 @@
   --shadow-float: 0 34px 90px -34px rgba(12, 38, 32, 0.5);
 }
 
+/* ---------- Шрифтовые варианты: ?font=<id> или панель «Шрифт» ---------- */
+
+html {
+  --display-tracking: -0.01em;
+}
+
+html[data-font="inter"] {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --display-tracking: -0.035em;
+}
+
+html[data-font="geist"] {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --display-tracking: -0.035em;
+}
+
+html[data-font="manrope"] {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --display-tracking: -0.03em;
+}
+
+html[data-font="golos"] {
+  --font-sans: "Golos Text", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Golos Text", ui-sans-serif, system-ui, sans-serif;
+  --display-tracking: -0.02em;
+}
+
+html[data-font="montserrat"] {
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --display-tracking: -0.03em;
+}
+
+html[data-font="plex"] {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --display-tracking: -0.025em;
+}
+
+html[data-font="rubik"] {
+  --font-sans: "Rubik", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Rubik", ui-sans-serif, system-ui, sans-serif;
+  --display-tracking: -0.02em;
+}
+
+html[data-font="playfair"] {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
+  --display-tracking: -0.01em;
+}
+
+html[data-font="jost"] {
+  --font-sans: "Jost", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Jost", ui-sans-serif, system-ui, sans-serif;
+  --display-tracking: -0.02em;
+}
+
 /* ---------- База ---------- */
 
 @layer base {
@@ -131,9 +192,14 @@
     background-attachment: fixed;
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-feature-settings: "ss01" 1;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+
+  /* Стилистический набор Onest включаем только для исходной гарнитуры. */
+  html:not([data-font]) body,
+  html[data-font="onest"] body {
+    font-feature-settings: "ss01" 1;
   }
 
   ::selection {
@@ -503,6 +569,42 @@
     color: rgba(255, 255, 255, 0.88);
   }
 
+  /* Крупный бейдж оплаты в шапке раздела «Счёт и оплата». */
+  .pay-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 999px 999px 999px 7px;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 0.005em;
+    white-space: nowrap;
+  }
+
+  .pay-badge[data-state="issued"] {
+    background: #f7c64f;
+    color: #2a1c04;
+    box-shadow: 0 10px 20px -14px rgba(143, 90, 8, 0.8);
+  }
+
+  .pay-badge[data-state="paid"] {
+    background: #1f6a4c;
+    color: #ffffff;
+    box-shadow: 0 10px 20px -14px rgba(31, 106, 76, 0.9);
+  }
+
+  .pay-badge[data-state="void"] {
+    background: var(--color-rose-soft);
+    color: var(--color-rose-deep);
+  }
+
+  .pay-badge[data-state="not_issued"] {
+    background: rgba(20, 32, 28, 0.08);
+    color: var(--color-ink-soft);
+  }
+
   /* ----- Карточка статуса ----- */
 
   .status-card {
@@ -510,6 +612,10 @@
     --tone-icon-bg: rgba(255, 255, 255, 0.1);
     --tone-icon-fg: #f6f3ec;
     --tone-glow: rgba(160, 214, 190, 0.2);
+    /* Цвета этапов одинаковы во всех состояниях: пройдено — зелёный,
+       текущий — жёлтый, впереди — серый, остановка — розовый. */
+    --step-done: #7ee2a0;
+    --step-current: #ffd166;
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -668,9 +774,9 @@
     margin-top: -1.5px;
     overflow: hidden;
     border-radius: 99px;
-    /* Нижний слой — сплошной цвет тона: полоса полностью непрозрачна,
-       поэтому пунктир направляющей под ней не просвечивает. */
-    background-color: var(--tone-accent);
+    /* Нижний слой — сплошной зелёный цвет пройденного пути: полоса полностью
+       непрозрачна, поэтому пунктир направляющей под ней не просвечивает. */
+    background-color: var(--step-done);
     background-image: linear-gradient(
       90deg,
       rgba(255, 255, 255, 0.4),
@@ -711,19 +817,24 @@
   }
 
   .progress-node[data-state="done"] {
-    background: var(--tone-accent);
-    color: #12241f;
+    background: var(--step-done);
+    color: #0b241a;
   }
 
   .progress-node[data-state="current"] {
     z-index: 2;
-    background: var(--tone-accent);
-    color: #12241f;
+    background: var(--step-current);
+    color: #2a1c04;
+  }
+
+  .progress-node[data-state="current"][data-tone="success"] {
+    background: var(--step-done);
+    color: #0b241a;
   }
 
   .progress-node[data-state="upcoming"] {
-    background: rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.09);
+    color: rgba(255, 255, 255, 0.68);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   }
 
@@ -739,8 +850,12 @@
     inset: 0;
     z-index: -1;
     border-radius: inherit;
-    background: var(--tone-accent);
+    background: var(--step-current);
     animation: ping-soft 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  .progress-node[data-pulse="true"][data-tone="success"]::before {
+    background: var(--step-done);
   }
 
   .progress-node[data-state="stopped"]::before {
@@ -760,18 +875,23 @@
   }
 
   .step-dot[data-state="done"] {
-    background: var(--tone-accent);
-    color: #12241f;
+    background: var(--step-done);
+    color: #0b241a;
   }
 
   .step-dot[data-state="current"] {
-    background: var(--tone-accent);
-    color: #12241f;
+    background: var(--step-current);
+    color: #2a1c04;
+  }
+
+  .step-dot[data-state="current"][data-tone="success"] {
+    background: var(--step-done);
+    color: #0b241a;
   }
 
   .step-dot[data-state="upcoming"] {
-    background: rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.09);
+    color: rgba(255, 255, 255, 0.68);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   }
 

@@ -98,7 +98,6 @@ export interface StepView {
   label: string;
   hint: string;
   state: StepState;
-  caption: string;
   /** Визуальный акцент шага. */
   tone: 'default' | 'attention' | 'success' | 'danger';
   /** Иконка в маркере шага. */
@@ -149,12 +148,6 @@ export interface HeroView {
   showDownload: boolean;
 }
 
-export interface GuidanceView {
-  now: string;
-  next: string;
-  fromYou: string;
-}
-
 export interface RequestView {
   scenarioId: ScenarioId;
   processing: ProcessingStatus;
@@ -162,7 +155,8 @@ export interface RequestView {
   tone: StatusTone;
   hero: HeroView;
   steps: StepView[];
-  guidance: GuidanceView;
+  /** Короткое описание того, что происходит сейчас (подсказка справа от этапов). */
+  hint: string;
   totals: TotalsView;
   items: ItemView[];
   invoice: InvoiceView;

@@ -8,7 +8,6 @@ interface AccordionSectionProps {
   testId: string;
   icon: ReactNode;
   iconClass?: string;
-  kicker: string;
   title: string;
   summary: ReactNode;
   meta?: ReactNode;
@@ -26,7 +25,6 @@ export function AccordionSection({
   testId,
   icon,
   iconClass = 'bg-orange-soft text-orange-deep',
-  kicker,
   title,
   summary,
   meta,
@@ -59,12 +57,16 @@ export function AccordionSection({
             {icon}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="kicker block">{kicker}</span>
-            <span className="mt-1 block text-[1.05rem] leading-snug font-semibold text-ink sm:text-[1.15rem]">
+            <span className="block text-[1.05rem] leading-snug font-semibold text-ink sm:text-[1.15rem]">
               {title}
             </span>
             <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm leading-relaxed text-muted sm:text-[0.9375rem]">
-              <span data-testid={`${testId}-summary`}>{summary}</span>
+              <span
+                className="inline-flex flex-wrap items-center gap-x-3 gap-y-1.5"
+                data-testid={`${testId}-summary`}
+              >
+                {summary}
+              </span>
               {meta}
             </span>
           </span>

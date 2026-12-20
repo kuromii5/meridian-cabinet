@@ -45,7 +45,6 @@ const CANCELLED_STEP: StepView = {
   label: 'Заявка отменена',
   hint: 'Заявка закрыта до оплаты — сборка и отгрузка не начинались.',
   state: 'stopped',
-  caption: 'Остановлено',
   tone: 'danger',
   marker: 'cross',
 };
@@ -59,24 +58,21 @@ function buildSteps(scenarioId: ScenarioId): StepView[] {
   const done = (index: number): StepView => ({
     ...STEP_DEFS[index],
     state: 'done',
-    caption: 'Пройдено',
     tone: 'default',
     marker: 'none',
   });
   const upcoming = (index: number): StepView => ({
     ...STEP_DEFS[index],
     state: 'upcoming',
-    caption: 'Впереди',
     tone: 'default',
     marker: 'none',
   });
   const current = (
     index: number,
-    patch: Partial<Pick<StepView, 'caption' | 'tone' | 'marker' | 'hint'>> = {},
+    patch: Partial<Pick<StepView, 'tone' | 'marker' | 'hint'>> = {},
   ): StepView => ({
     ...STEP_DEFS[index],
     state: 'current',
-    caption: 'Сейчас',
     tone: 'default',
     marker: 'dot',
     ...patch,
@@ -91,7 +87,6 @@ function buildSteps(scenarioId: ScenarioId): StepView[] {
       return [
         done(0),
         current(1, {
-          caption: 'Сейчас · ждём ваш ответ',
           tone: 'attention',
           marker: 'pause',
           hint: 'Подбор приостановлен: по позиции № 10 нужно решение покупателя.',
@@ -119,7 +114,6 @@ function buildSteps(scenarioId: ScenarioId): StepView[] {
         done(2),
         done(3),
         current(4, {
-          caption: 'Выполнено',
           tone: 'success',
           marker: 'check',
         }),
@@ -202,7 +196,7 @@ function makeRemoved(item: ItemView): ItemView {
 
 interface ScenarioContent {
   hero: HeroView;
-  guidance: RequestView['guidance'];
+  hint: string;
   totals: Omit<
     TotalsView,
     | 'totalKopecks'
@@ -229,11 +223,7 @@ const SCENARIO_CONTENT: Record<ScenarioId, ScenarioContent> = {
         'Проверьте позиции и оплатите счёт — после оплаты начнём сборку и отгрузку.',
       showDownload: true,
     },
-    guidance: {
-      now: 'Подобрано 9 из 10 позиций, счёт DEMO-853933 сформирован на 131 786,00 ₽. По позиции № 10 «Тройник DN160/110 45°» подбор продолжается.',
-      next: 'После оплаты заявка перейдёт на этап «Сборка и отгрузка». Когда по позиции № 10 появится предложение, мы пересчитаем сумму и сообщим вам.',
-      fromYou: 'Проверить предложение и оплатить счёт на 131 786,00 ₽.',
-    },
+    hint: 'Подбираем позицию № 10 — остальные 9 уже в предложении.',
     totals: {
       label: 'Итог по подобранным позициям',
       caption: 'Оценено 9 из 10 позиций',
@@ -253,12 +243,7 @@ const SCENARIO_CONTENT: Record<ScenarioId, ScenarioContent> = {
         'Мы сообщим, когда появится предложение или понадобится уточнение.',
       showDownload: false,
     },
-    guidance: {
-      now: 'Заявка поступила в компанию и ждёт менеджера. Подбор товаров ещё не начат, счёт не выставлен.',
-      next: 'Менеджер проверит состав заявки и начнёт подбирать аналоги у поставщиков. Подобранные позиции, цены и сроки появятся на этой странице.',
-      fromYou:
-        'Ничего. Мы напишем, когда появится предложение или понадобится уточнение.',
-    },
+    hint: 'Заявка получена — менеджер скоро начнёт подбор.',
     totals: {
       label: 'Итог по заявке',
       caption: 'Оценено 0 из 10 позиций',
@@ -279,12 +264,7 @@ const SCENARIO_CONTENT: Record<ScenarioId, ScenarioContent> = {
         'Сообщим, когда предложение и счёт будут готовы или если понадобится уточнение.',
       showDownload: false,
     },
-    guidance: {
-      now: 'Идёт подбор товаров: 4 из 10 позиций уже оценены, предварительный итог — 54 734,00 ₽. Счёт пока не выставлен.',
-      next: 'Подберём оставшиеся 6 позиций, зафиксируем цены и сроки отгрузки, затем выставим счёт.',
-      fromYou:
-        'Ничего. Если по какой-то позиции понадобится уточнение, мы спросим.',
-    },
+    hint: 'Подбираем позиции и сверяем их с каталогами поставщиков.',
     totals: {
       label: 'Предварительный итог',
       caption: 'Оценено 4 из 10 позиций',
@@ -307,12 +287,7 @@ const SCENARIO_CONTENT: Record<ScenarioId, ScenarioContent> = {
         'По позиции № 10 «Тройник DN160/110 45°» поставщик может предложить только угол 90°. Подойдёт ли такая замена? Ответьте менеджеру в ответ на письмо с заявкой.',
       showDownload: false,
     },
-    guidance: {
-      now: 'Подбор приостановлен: 9 из 10 позиций подобраны, но по позиции № 10 «Тройник DN160/110 45°» нужен ваш ответ.',
-      next: 'После ответа подберём позицию № 10 с учётом вашего решения, зафиксируем предложение и выставим счёт.',
-      fromYou:
-        'Ответить менеджеру в ответ на письмо с заявкой: подойдёт ли тройник под углом 90° вместо 45°.',
-    },
+    hint: 'Подбор приостановлен: ждём ваше решение по позиции № 10.',
     totals: {
       label: 'Итог по подобранным позициям',
       caption: 'Оценено 9 из 10 позиций',
@@ -332,12 +307,7 @@ const SCENARIO_CONTENT: Record<ScenarioId, ScenarioContent> = {
         'Сообщим, когда заказ отгрузим, и отдельно свяжемся, если по позиции № 10 появится предложение.',
       showDownload: true,
     },
-    guidance: {
-      now: 'Оплата получена, заказ собирают и готовят к отгрузке. Сроки: 2–3 рабочих дня для позиций 1–7 и 5–7 рабочих дней для позиций 8–9.',
-      next: 'Передадим позиции в доставку и сообщим об отгрузке. По позиции № 10 «Тройник DN160/110 45°» подбор продолжается.',
-      fromYou:
-        'Ничего. После отгрузки заявка перейдёт в статус «Заявка выполнена».',
-    },
+    hint: 'Собираем и готовим к отгрузке подобранные позиции.',
     totals: {
       label: 'Оплачено по счёту',
       caption: 'Оплачено 9 из 10 позиций',
@@ -358,12 +328,7 @@ const SCENARIO_CONTENT: Record<ScenarioId, ScenarioContent> = {
         'Заявка закрыта. Счёт и состав заявки остаются доступными на этой странице.',
       showDownload: true,
     },
-    guidance: {
-      now: 'Заявка выполнена: 9 позиций отгружены, счёт DEMO-853933 оплачен. Позиция № 10 «Тройник DN160/110 45°» снята с заказа по согласованию и в итог не входит.',
-      next: 'Дальше ничего не потребуется — заявка закрыта. Для новой закупки потребуется новая заявка.',
-      fromYou:
-        'Ничего. Если по отгрузке нужен документ или уточнение, напишите менеджеру.',
-    },
+    hint: 'Заявка выполнена: позиции отгружены, счёт оплачен.',
     totals: {
       label: 'Оплачено по счёту',
       caption: '9 позиций отгружено · 1 снята с заказа',
@@ -387,11 +352,7 @@ const SCENARIO_CONTENT: Record<ScenarioId, ScenarioContent> = {
         'Заявка закрыта, отгрузки не будет. Счёт аннулирован — платить по нему не нужно. Позиции и счёт остаются на странице для истории.',
       showDownload: false,
     },
-    guidance: {
-      now: 'Заявка отменена до оплаты. Счёт DEMO-853933 аннулирован, отгрузки не будет.',
-      next: 'Заявка закрыта. Для новой закупки потребуется оформить новую заявку.',
-      fromYou: 'Ничего. Оплачивать счёт не нужно.',
-    },
+    hint: 'Заявка отменена — сборка и отгрузка не начинались.',
     totals: {
       label: 'Итог по подобранным позициям',
       caption: 'Оценено 9 из 10 позиций',
@@ -424,7 +385,7 @@ export function getRequestView(scenarioId: ScenarioId): RequestView {
     tone: meta.tone,
     hero: content.hero,
     steps: buildSteps(scenarioId),
-    guidance: content.guidance,
+    hint: content.hint,
     totals: {
       hasTotal,
       totalKopecks: hasTotal ? computed.totalKopecks : 0,

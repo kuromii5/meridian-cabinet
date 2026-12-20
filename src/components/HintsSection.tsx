@@ -41,7 +41,6 @@ export function HintsSection({ open, onToggle }: HintsSectionProps) {
       testId="hints"
       icon={<Lightbulb className="h-5 w-5" strokeWidth={2} />}
       iconClass="bg-amber-soft text-amber-deep"
-      kicker="Подсказки"
       title="Полезно знать"
       summary="Короткие ответы на частые вопросы"
       open={open}

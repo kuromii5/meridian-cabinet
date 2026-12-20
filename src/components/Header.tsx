@@ -6,21 +6,25 @@ interface HeaderProps {
   canDownloadInvoice: boolean;
   onOpenDemo: () => void;
   demoOpen: boolean;
+  onOpenFont: () => void;
+  fontOpen: boolean;
 }
 
-/** Верхняя панель: бренд, быстрый доступ к счёту и переключатель состояний. */
+/** Верхняя панель: бренд, быстрый доступ к счёту, выбор шрифта и состояний. */
 export function Header({
   invoiceUrl,
   canDownloadInvoice,
   onOpenDemo,
   demoOpen,
+  onOpenFont,
+  fontOpen,
 }: HeaderProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-forest/10 bg-paper/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-[62px] w-full max-w-[1160px] items-center justify-between gap-1.5 px-3 sm:h-[66px] sm:gap-2 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[62px] w-full max-w-[1160px] items-center justify-between gap-1 px-2.5 sm:h-[66px] sm:gap-2 sm:px-6 lg:px-8">
         <Logo />
 
-        <div className="flex items-center gap-1.5 sm:gap-3">
+        <div className="flex items-center gap-1 sm:gap-3">
           {canDownloadInvoice && (
             <a
               href={invoiceUrl}
@@ -33,6 +37,21 @@ export function Header({
               <span className="hidden sm:inline">Счёт PDF</span>
             </a>
           )}
+
+          <button
+            type="button"
+            onClick={onOpenFont}
+            aria-haspopup="dialog"
+            aria-expanded={fontOpen}
+            aria-label="Шрифт: выбрать гарнитуру"
+            data-testid="font-trigger"
+            className="btn-text max-sm:px-1.5"
+          >
+            <span className="font-display text-[1.05rem] leading-none font-bold" aria-hidden="true">
+              Aa
+            </span>
+            <span className="hidden sm:inline">Шрифт</span>
+          </button>
 
           <button
             type="button"

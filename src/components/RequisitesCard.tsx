@@ -45,7 +45,6 @@ export function RequisitesCard({ payer, open, onToggle }: RequisitesCardProps) {
       testId="requisites"
       icon={<Building2 className="h-5 w-5" strokeWidth={2} />}
       iconClass="bg-success-soft text-success"
-      kicker="Покупатель и плательщик"
       title="Реквизиты покупателя"
       summary={payer.name}
       open={open}
