@@ -22,7 +22,7 @@ describe('сценарии состояний заявки', () => {
     expect(new Set(ids).size).toBe(SCENARIOS.length);
   });
 
-  it('базовое состояние полностью соответствует учебным данным', () => {
+  it('базовое состояние полностью соответствует исходным данным order.json', () => {
     const view = getRequestView('offer_ready');
 
     expect(view.processing).toBe('offer_ready');
@@ -80,17 +80,65 @@ describe('сценарии состояний заявки', () => {
     }
   });
 
-  it('в каждом состоянии ровно один текущий шаг (кроме отменённой заявки)', () => {
+  it('в каждом состоянии ровно один текущий шаг, кроме отменённой заявки', () => {
     for (const scenario of SCENARIOS) {
       const view = getRequestView(scenario.id);
-      expect(view.steps).toHaveLength(5);
       const current = view.steps.filter((step) => step.state === 'current');
       if (scenario.id === 'cancelled') {
+        // У отменённой заявки собственный короткий маршрут: 3 пройденных шага и остановка.
+        expect(view.steps).toHaveLength(4);
         expect(current).toHaveLength(0);
-        expect(view.steps.filter((step) => step.state === 'skipped')).toHaveLength(2);
+        expect(view.steps.map((step) => step.state)).toEqual([
+          'done',
+          'done',
+          'done',
+          'stopped',
+        ]);
+        expect(view.steps[3]).toMatchObject({
+          key: 'cancelled',
+          label: 'Заявка отменена',
+          tone: 'danger',
+          marker: 'cross',
+        });
       } else {
+        expect(view.steps).toHaveLength(5);
         expect(current).toHaveLength(1);
       }
+    }
+  });
+
+  it('отменённая и выполненная заявки визуально и структурно различаются', () => {
+    const cancelled = getRequestView('cancelled');
+    const completed = getRequestView('completed');
+
+    expect(cancelled.tone).toBe('cancelled');
+    expect(completed.tone).toBe('success');
+    expect(cancelled.tone).not.toBe(completed.tone);
+
+    expect(cancelled.steps).toHaveLength(4);
+    expect(completed.steps).toHaveLength(5);
+    expect(completed.steps.every((step) => step.state === 'done' || step.state === 'current')).toBe(true);
+    expect(completed.steps[4]).toMatchObject({ state: 'current', tone: 'success', marker: 'check' });
+    expect(cancelled.steps[3]).toMatchObject({ state: 'stopped', tone: 'danger', marker: 'cross' });
+
+    expect(cancelled.hero.actionTitle).not.toBe(completed.hero.actionTitle);
+    expect(completed.hero.actionTitle).toBe('От вас ничего не требуется');
+    expect(cancelled.hero.actionTitle).toBe('Ничего делать не нужно');
+  });
+
+  it('в текстах интерфейса нет пометок об учебных данных и демо-режиме', () => {
+    const trainingWords = /учебн|демо|прототип|вымышл|не для реальных|трениров/i;
+    for (const scenario of SCENARIOS) {
+      const view = getRequestView(scenario.id);
+      const copy = JSON.stringify({
+        hero: view.hero,
+        guidance: view.guidance,
+        totals: view.totals,
+        invoice: view.invoice,
+        steps: view.steps,
+        meta: scenario,
+      });
+      expect(copy).not.toMatch(trainingWords);
     }
   });
 
@@ -156,8 +204,9 @@ describe('сценарии состояний заявки', () => {
     expect(view.invoice.state).toBe('void');
     expect(view.invoice.chip).toBe('Счёт аннулирован');
     expect(view.hero.actionRequired).toBe(false);
-    expect(view.steps[3].state).toBe('skipped');
-    expect(view.steps[4].state).toBe('skipped');
+    expect(view.hero.actionTitle).toBe('Ничего делать не нужно');
+    expect(view.steps[3].state).toBe('stopped');
+    expect(view.steps.some((step) => step.key === 'fulfilment')).toBe(false);
     // PDF остаётся доступен как копия для истории.
     expect(view.invoice.canDownload).toBe(true);
     expect(view.hero.showDownload).toBe(false);

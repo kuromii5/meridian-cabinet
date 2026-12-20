@@ -25,16 +25,16 @@ export function Logo({ compact = false }: LogoProps) {
   return (
     <a
       href="#top"
-      className="group inline-flex items-center gap-3 rounded-full py-1 pr-2 transition-opacity hover:opacity-90"
+      className="group inline-flex shrink-0 items-center gap-2.5 rounded-full py-1 pr-2 transition-opacity hover:opacity-90 sm:gap-3"
       aria-label="Меридиан — кабинет покупателя, к началу страницы"
     >
-      <LogoMark className="h-10 w-10 shrink-0" />
+      <LogoMark className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
       <span className="flex flex-col leading-none">
-        <span className="font-display text-[0.92rem] font-semibold tracking-[0.14em] text-forest uppercase">
+        <span className="font-display text-[0.8rem] font-semibold tracking-[0.1em] text-forest uppercase sm:text-[0.92rem] sm:tracking-[0.14em]">
           Меридиан
         </span>
         {!compact && (
-          <span className="mt-1.5 text-[0.72rem] font-medium tracking-wide text-muted">
+          <span className="mt-1.5 hidden text-[0.78rem] font-medium tracking-wide text-muted sm:block">
             Кабинет покупателя
           </span>
         )}

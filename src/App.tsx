@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DemoDrawer } from './components/DemoDrawer';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
-import { Hero } from './components/Hero';
+import { HintsSection } from './components/HintsSection';
 import { InvoiceSection } from './components/InvoiceSection';
 import { ItemsSection, type ItemFilter } from './components/ItemsSection';
-import { StatusSection } from './components/StatusSection';
+import { PageBackdrop } from './components/PageBackdrop';
+import { RequisitesCard } from './components/RequisitesCard';
+import { StatusCard } from './components/StatusCard';
 import { invoiceHref } from './domain/links';
 import { order } from './domain/order';
 import { getRequestView, parseScenarioParam } from './domain/scenarios';
@@ -16,10 +18,31 @@ function readInitialScenario(): ScenarioId {
   return parseScenarioParam(new URLSearchParams(window.location.search).get('state'));
 }
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+function scrollToSection(id: string): void {
+  window.requestAnimationFrame(() => {
+    document.getElementById(id)?.scrollIntoView({
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  });
+}
+
 export default function App() {
   const [scenarioId, setScenarioId] = useState<ScenarioId>(readInitialScenario);
   const [filter, setFilter] = useState<ItemFilter>('all');
   const [demoOpen, setDemoOpen] = useState(false);
+  const [itemsOpen, setItemsOpen] = useState(false);
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
+  const [requisitesOpen, setRequisitesOpen] = useState(false);
+  const [hintsOpen, setHintsOpen] = useState(false);
 
   const view = useMemo(() => getRequestView(scenarioId), [scenarioId]);
   const invoiceUrl = invoiceHref();
@@ -48,14 +71,29 @@ export default function App() {
       setFilter('all');
       setDemoOpen(false);
       if (changed) {
-        const reduceMotion = window.matchMedia(
-          '(prefers-reduced-motion: reduce)',
-        ).matches;
-        window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+        window.scrollTo({
+          top: 0,
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        });
       }
     },
     [scenarioId],
   );
+
+  const openItems = useCallback(() => {
+    setItemsOpen(true);
+    scrollToSection('items');
+  }, []);
+
+  const openInvoice = useCallback(() => {
+    setInvoiceOpen(true);
+    scrollToSection('invoice');
+  }, []);
+
+  const openRequisites = useCallback(() => {
+    setRequisitesOpen(true);
+    scrollToSection('requisites');
+  }, []);
 
   // Если выбранный фильтр отсутствует в новом состоянии, показываем все позиции.
   const activeFilter: ItemFilter =
@@ -67,10 +105,12 @@ export default function App() {
     <div id="top" className="relative flex min-h-screen flex-col overflow-x-clip">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:bg-forest focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:bg-forest focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
       >
         Перейти к содержанию
       </a>
+
+      <PageBackdrop />
 
       <Header
         invoiceUrl={invoiceUrl}
@@ -81,27 +121,43 @@ export default function App() {
 
       <main
         id="main"
-        className="mx-auto w-full max-w-[1180px] flex-1 px-4 pt-6 pb-4 sm:px-6 sm:pt-9 lg:px-8"
+        className="relative z-10 mx-auto w-full max-w-[1160px] flex-1 px-4 pt-5 pb-4 sm:px-6 sm:pt-8 lg:px-8"
       >
-        <Hero
-          key={scenarioId}
+        <StatusCard
           view={view}
           requestNumber={order.number}
           payerName={order.payer.name}
           invoiceUrl={invoiceUrl}
+          onOpenItems={openItems}
+          onOpenRequisites={openRequisites}
         />
-        <StatusSection view={view} />
-        <ItemsSection
-          view={view}
-          filter={activeFilter}
-          onFilterChange={setFilter}
-        />
-        <InvoiceSection
-          view={view}
-          invoiceNumber={order.invoice.number}
-          invoiceUrl={invoiceUrl}
-          payer={order.payer}
-        />
+
+        <div className="mt-5 space-y-4 sm:mt-6 sm:space-y-5">
+          <ItemsSection
+            view={view}
+            open={itemsOpen}
+            onToggle={() => setItemsOpen((value) => !value)}
+            filter={activeFilter}
+            onFilterChange={setFilter}
+            onOpenInvoice={openInvoice}
+          />
+          <InvoiceSection
+            view={view}
+            invoiceNumber={order.invoice.number}
+            invoiceUrl={invoiceUrl}
+            open={invoiceOpen}
+            onToggle={() => setInvoiceOpen((value) => !value)}
+          />
+          <RequisitesCard
+            payer={order.payer}
+            open={requisitesOpen}
+            onToggle={() => setRequisitesOpen((value) => !value)}
+          />
+          <HintsSection
+            open={hintsOpen}
+            onToggle={() => setHintsOpen((value) => !value)}
+          />
+        </div>
       </main>
 
       <Footer requestNumber={order.number} invoiceNumber={order.invoice.number} />

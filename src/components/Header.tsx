@@ -1,4 +1,4 @@
-import { Download, FlaskConical } from 'lucide-react';
+import { Download, SlidersHorizontal } from 'lucide-react';
 import { Logo } from './Logo';
 
 interface HeaderProps {
@@ -8,7 +8,7 @@ interface HeaderProps {
   demoOpen: boolean;
 }
 
-/** Верхняя панель: бренд, быстрый доступ к счёту и вход в демо-режим. */
+/** Верхняя панель: бренд, быстрый доступ к счёту и переключатель состояний. */
 export function Header({
   invoiceUrl,
   canDownloadInvoice,
@@ -16,46 +16,36 @@ export function Header({
   demoOpen,
 }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/88 backdrop-blur-md">
-      <div className="mx-auto flex h-[68px] w-full max-w-[1180px] items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-forest/10 bg-paper/80 backdrop-blur-xl">
+      <div className="mx-auto flex h-[62px] w-full max-w-[1160px] items-center justify-between gap-1.5 px-3 sm:h-[66px] sm:gap-2 sm:px-6 lg:px-8">
         <Logo />
 
-        <div className="flex items-center gap-2">
-          <span className="chip chip-amber hidden lg:inline-flex">
-            Учебный прототип
-          </span>
+        <div className="flex items-center gap-1.5 sm:gap-3">
+          {canDownloadInvoice && (
+            <a
+              href={invoiceUrl}
+              download
+              className="btn-text max-sm:px-1.5"
+              aria-label="Скачать счёт PDF"
+              data-testid="header-download"
+            >
+              <Download className="h-5 w-5 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Счёт PDF</span>
+            </a>
+          )}
 
           <button
             type="button"
             onClick={onOpenDemo}
             aria-haspopup="dialog"
             aria-expanded={demoOpen}
-            aria-label="Демо-режим: переключить состояние заявки"
+            aria-label="Состояния заявки: переключить состояние"
             data-testid="demo-trigger"
-            className="btn btn-ghost btn-sm relative"
+            className="btn btn-dark btn-sm max-sm:px-3.5 max-sm:text-[0.85rem]"
           >
-            <FlaskConical
-              className="h-4 w-4 text-orange-deep"
-              aria-hidden="true"
-            />
-            <span className="hidden sm:inline">Демо-режим</span>
-            <span
-              className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-paper bg-orange sm:hidden"
-              aria-hidden="true"
-            />
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            <span>Состояния</span>
           </button>
-
-          {canDownloadInvoice && (
-            <a
-              href={invoiceUrl}
-              download
-              className="btn btn-ghost btn-sm"
-              data-testid="header-download"
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              <span>Счёт PDF</span>
-            </a>
-          )}
         </div>
       </div>
     </header>

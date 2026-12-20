@@ -29,25 +29,28 @@ export const SCENARIOS: ScenarioMeta[] = [
     id: 'offer_ready',
     title: 'Предложение готово',
     description:
-      'Базовое состояние по учебным данным: 9 из 10 позиций подобраны, счёт выставлен и не оплачен.',
+      '9 из 10 позиций подобраны, счёт выставлен и ждёт оплаты. Нужно проверить предложение и оплатить счёт.',
     processing: 'offer_ready',
     payment: 'unpaid',
+    tone: 'action',
   },
   {
     id: 'received',
     title: 'Заявка получена',
     description:
-      'Заявка только поступила: все 10 позиций ожидают подбора, счёт ещё не выставлен.',
+      'Заявка только поступила: все 10 позиций ожидают подбора, счёт ещё не выставлен. Действий не требуется.',
     processing: 'received',
     payment: 'not_issued',
+    tone: 'calm',
   },
   {
     id: 'matching',
     title: 'Подбираем товары',
     description:
-      'Промежуточный этап: 4 из 10 позиций уже подобраны, остальные в работе. Счёт ещё не выставлен.',
+      '4 из 10 позиций уже подобраны, остальные в работе. Счёт ещё не выставлен, действий не требуется.',
     processing: 'matching',
     payment: 'not_issued',
+    tone: 'calm',
   },
   {
     id: 'clarification',
@@ -56,6 +59,7 @@ export const SCENARIOS: ScenarioMeta[] = [
       'Подбор приостановлен: по позиции № 10 нужен ответ покупателя. Счёт пока не выставлен.',
     processing: 'clarification',
     payment: 'not_issued',
+    tone: 'paused',
   },
   {
     id: 'fulfilment',
@@ -64,6 +68,7 @@ export const SCENARIOS: ScenarioMeta[] = [
       'Счёт оплачен, 9 подобранных позиций собирают и отгружают. По 10-й позиции подбор продолжается.',
     processing: 'fulfilment',
     payment: 'paid',
+    tone: 'progress',
   },
   {
     id: 'completed',
@@ -72,6 +77,7 @@ export const SCENARIOS: ScenarioMeta[] = [
       'Подобранные позиции отгружены, счёт оплачен. Позиция № 10 снята с заказа по согласованию.',
     processing: 'completed',
     payment: 'paid',
+    tone: 'success',
   },
   {
     id: 'cancelled',
@@ -80,6 +86,7 @@ export const SCENARIOS: ScenarioMeta[] = [
       'Заявка отменена до оплаты, счёт аннулирован. Позиции остаются на странице для истории.',
     processing: 'cancelled',
     payment: 'void',
+    tone: 'cancelled',
   },
 ];
 

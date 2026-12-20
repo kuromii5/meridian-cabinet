@@ -59,6 +59,15 @@ export type ProcessingStatus =
 /** Статус оплаты по счёту. */
 export type PaymentStatus = 'not_issued' | 'unpaid' | 'paid' | 'void';
 
+/** Визуальный характер состояния: задаёт настроение и акценты карточки статуса. */
+export type StatusTone =
+  | 'calm'
+  | 'paused'
+  | 'action'
+  | 'progress'
+  | 'success'
+  | 'cancelled';
+
 export type ItemViewStatus = 'matched' | 'pending' | 'removed';
 
 export interface ItemView {
@@ -74,9 +83,15 @@ export interface ItemView {
   status: ItemViewStatus;
 }
 
-export type StepKey = 'received' | 'matching' | 'offer' | 'fulfilment' | 'completed';
+export type StepKey =
+  | 'received'
+  | 'matching'
+  | 'offer'
+  | 'fulfilment'
+  | 'completed'
+  | 'cancelled';
 
-export type StepState = 'done' | 'current' | 'upcoming' | 'skipped';
+export type StepState = 'done' | 'current' | 'upcoming' | 'stopped';
 
 export interface StepView {
   key: StepKey;
@@ -84,10 +99,10 @@ export interface StepView {
   hint: string;
   state: StepState;
   caption: string;
-  /** Визуальный акцент текущего шага. */
-  tone: 'default' | 'attention' | 'success';
-  /** Иконка в маркере текущего шага. */
-  marker: 'dot' | 'pause' | 'check' | 'none';
+  /** Визуальный акцент шага. */
+  tone: 'default' | 'attention' | 'success' | 'danger';
+  /** Иконка в маркере шага. */
+  marker: 'dot' | 'pause' | 'check' | 'cross' | 'none';
 }
 
 export interface InvoiceView {
@@ -96,7 +111,7 @@ export interface InvoiceView {
   chip: string;
   /** Заголовок блока оплаты. */
   headline: string;
-  /** Пояснение к статусу оплаты. */
+  /** Короткое пояснение к статусу оплаты. */
   text: string;
   /** Можно ли скачать PDF в этом состоянии. */
   canDownload: boolean;
@@ -104,10 +119,8 @@ export interface InvoiceView {
   downloadNote: string;
   /** Сумма в счёте (null — счёт не выставлен). */
   amountKopecks: number | null;
-  /** Примечание к сумме и составу счёта. */
+  /** Короткое примечание к сумме и составу счёта. */
   amountNote: string;
-  /** Показывать ли предупреждение об учебном документе. */
-  trainingNote: string;
 }
 
 export interface TotalsView {
@@ -120,7 +133,7 @@ export interface TotalsView {
   totalCount: number;
   label: string;
   caption: string;
-  /** Пояснение, почему итог может измениться (или почему он окончательный). */
+  /** Короткое пояснение, почему итог может измениться (или почему он окончательный). */
   changeNote: string | null;
   tone: 'neutral' | 'attention' | 'success';
 }
@@ -129,10 +142,10 @@ export interface HeroView {
   statusLabel: string;
   statusSummary: string;
   actionRequired: boolean;
-  /** Заголовок плашки действия: «Что нужно от вас» / «От вас ничего не требуется». */
+  /** Заголовок плашки действия: «Нужно ваше действие» / «От вас ничего не требуется». */
   actionTitle: string;
   actionText: string;
-  /** Показывать ли кнопку скачивания счёта в hero. */
+  /** Показывать ли кнопку скачивания счёта в карточке статуса. */
   showDownload: boolean;
 }
 
@@ -146,6 +159,7 @@ export interface RequestView {
   scenarioId: ScenarioId;
   processing: ProcessingStatus;
   payment: PaymentStatus;
+  tone: StatusTone;
   hero: HeroView;
   steps: StepView[];
   guidance: GuidanceView;
@@ -165,9 +179,10 @@ export type ScenarioId =
 
 export interface ScenarioMeta {
   id: ScenarioId;
-  /** Название состояния в переключателе демо-режима. */
+  /** Название состояния в переключателе состояний. */
   title: string;
   description: string;
   processing: ProcessingStatus;
   payment: PaymentStatus;
+  tone: StatusTone;
 }
