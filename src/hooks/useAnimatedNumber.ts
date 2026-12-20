@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
 function prefersReducedMotion(): boolean {
+  if (typeof document !== 'undefined' && document.documentElement.dataset.motion === 'force') {
+    return false;
+  }
   return (
     typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&

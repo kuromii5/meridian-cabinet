@@ -593,3 +593,37 @@ test.describe('Сервисные действия и адаптивность',
     expect(headerOverflow).toBeLessThanOrEqual(0);
   });
 });
+
+test.describe('Анимации и уменьшенное движение', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('полоса этапов непрозрачная, а ?motion=1 включает анимации при reduced-motion', async ({
+    page,
+  }) => {
+    await page.goto('/?state=fulfilment');
+    const fill = page.locator('.progress-fill');
+    await expect(fill).toBeVisible();
+
+    // При системном reduced-motion анимации отключены, но полоса остаётся цветной.
+    const reduced = await fill.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { duration: style.animationDuration, color: style.backgroundColor };
+    });
+    expect(parseFloat(reduced.duration)).toBeLessThan(0.001);
+    // Нижний слой полосы — сплошной цвет тона, поэтому пунктир под ней не просвечивает.
+    expect(reduced.color).toBe('rgb(139, 233, 216)');
+
+    // ?motion=1 принудительно включает анимации, не меняя состояние заявки.
+    await page.goto('/?state=fulfilment&motion=1');
+    await expect(page.getByTestId('status-title')).toContainText('Сборка и отгрузка');
+    const forced = await page.locator('.progress-fill').evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        duration: style.animationDuration,
+        sheen: getComputedStyle(el, '::after').animationName,
+      };
+    });
+    expect(parseFloat(forced.duration)).toBeGreaterThan(0.1);
+    expect(forced.sheen).toBe('sheen');
+  });
+});
